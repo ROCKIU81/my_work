@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101827" />
+  <title>Мой бюджет</title>
+  <style>
+    :root { --bg:#f4f6fa; --card:#fff; --ink:#101827; --muted:#6d7788; --line:#e4e8ef; --blue:#335cff; --green:#0c9b72; --red:#d94b62; --shadow:0 10px 28px rgba(24,38,64,.08); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    button,input { font:inherit; }
+    .app { max-width:760px; margin:auto; padding:20px 16px 42px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; }
+    h1 { margin:0; font-size:26px; letter-spacing:-.04em; } h2 { font-size:18px; margin:0; }
+    .subtle { color:var(--muted); font-size:13px; }
+    .card { background:var(--card); border:1px solid rgba(228,232,239,.8); border-radius:20px; box-shadow:var(--shadow); padding:18px; margin-bottom:14px; }
+    .balance { background:linear-gradient(135deg,#101827,#233c6e); color:#fff; border:0; padding:20px; }
+    .balance .subtle { color:#b9c3d6; } .balance h2 { font-size:32px; margin-top:7px; letter-spacing:-.04em; }
+    .stats { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:18px; }
+    .stat { border-radius:14px; background:rgba(255,255,255,.1); padding:11px 12px; } .stat b { display:block; font-size:16px; margin-top:3px; }
+    .section-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .field { margin-bottom:12px; } .field.full { grid-column:1/-1; }
+    label { display:block; color:var(--muted); font-size:12px; font-weight:700; margin:0 0 6px 2px; }
+    input { width:100%; border:1px solid var(--line); background:#fbfcfe; border-radius:12px; padding:12px; color:var(--ink); outline:none; }
+    input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(51,92,255,.1); }
+    .expense-row { display:grid; grid-template-columns:1fr 112px 38px; gap:7px; margin-bottom:8px; }
+    .icon-btn { border:0; background:#fff0f2; color:var(--red); border-radius:11px; cursor:pointer; font-size:20px; }
+    button { border:0; cursor:pointer; border-radius:12px; padding:12px 15px; font-weight:750; transition:.15s; } button:active { transform:scale(.98); }
+    .primary { width:100%; background:var(--blue); color:white; margin-top:5px; } .secondary { background:#eef1ff; color:var(--blue); padding:9px 12px; font-size:13px; }
+    .radio-group { display:flex; gap:8px; } .radio { flex:1; position:relative; } .radio input { position:absolute; opacity:0; }
+    .radio span { display:block; border:1px solid var(--line); text-align:center; border-radius:12px; padding:11px 6px; color:var(--muted); font-size:13px; cursor:pointer; }
+    .radio input:checked + span { border-color:var(--blue); background:#eef1ff; color:var(--blue); font-weight:700; }
+    .preview { margin:4px 0 13px; display:flex; justify-content:space-between; background:#f7f8fb; border-radius:12px; padding:12px; font-size:13px; } .preview b { color:var(--green); }
+    .record { padding:15px 0; border-top:1px solid var(--line); } .record:first-child { border-top:0; padding-top:0; }
+    .record-top,.record-bottom { display:flex; align-items:center; justify-content:space-between; gap:10px; } .record-top { margin-bottom:7px; }
+    .record-date { font-weight:800; } .record-place { font-size:13px; color:var(--muted); margin-top:3px; }
+    .income { font-weight:800; color:var(--green); white-space:nowrap; } .income.unpaid { color:var(--muted); }
+    .pill { font-size:11px; border-radius:99px; padding:4px 8px; background:#e9f8f3; color:var(--green); white-space:nowrap; } .pill.off { background:#f0f2f5; color:var(--muted); }
+    .record-bottom { color:var(--muted); font-size:12px; } .actions { display:flex; gap:8px; } .text-btn { padding:0; color:var(--blue); background:transparent; font-size:12px; } .text-btn.delete { color:var(--red); }
+    .empty { color:var(--muted); text-align:center; padding:18px 4px 4px; font-size:14px; } .hidden { display:none !important; }
+    @media (max-width:430px) { .app { padding:16px 12px 32px; } .card { padding:15px; border-radius:17px; } .grid { grid-template-columns:1fr; gap:0; } .field.full { grid-column:auto; } .expense-row { grid-template-columns:1fr 98px 36px; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header><div><h1>Мой бюджет</h1><div class="subtle" id="todayLabel"></div></div><button class="secondary" id="newDayBtn">+ Новый день</button></header>
+    <section class="card balance"><div class="section-title" style="margin-bottom:0"><div class="subtle">Текущий баланс</div><button class="text-btn" style="color:#fff" id="editBalanceBtn" type="button">Изменить</button></div><h2 id="balance">0 ₽</h2><div id="balanceEditor" class="hidden" style="margin-top:10px"><label for="balanceInput" style="color:#b9c3d6">Установить баланс, ₽</label><div style="display:flex;gap:8px"><input id="balanceInput" type="number" step="0.01" inputmode="decimal" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff"><button class="secondary" id="saveBalanceBtn" type="button">Сохранить</button></div></div><div class="stats"><div class="stat"><div class="subtle">Пришло всего</div><b id="paidTotal">0 ₽</b></div><div class="stat"><div class="subtle">Записей</div><b id="recordCount">0</b></div></div></section>
+    <section class="card" id="formCard">
+      <div class="section-title"><h2 id="formTitle">Записать рабочий день</h2><button class="text-btn hidden" id="cancelEdit">Отмена</button></div>
+      <form id="dayForm">
+        <div class="grid"><div class="field"><label for="date">Дата смены</label><input id="date" type="date" required /></div><div class="field"><label for="place">Где работал</label><input id="place" type="text" placeholder="Например, такси" required /></div><div class="field full"><label for="revenue">Выручка, ₽</label><input id="revenue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" required /></div></div>
+        <div class="section-title" style="margin:5px 0 10px"><h2 style="font-size:15px">Статьи расходов</h2><button class="secondary" type="button" id="addExpense">+ Добавить</button></div>
+        <div id="expenses"></div>
+        <div class="preview"><span>Чистый доход</span><b id="netPreview">0 ₽</b></div>
+        <div class="field"><label>Статус денег</label><div class="radio-group"><label class="radio"><input type="radio" name="paid" value="true" checked /><span>Средства пришли</span></label><label class="radio"><input type="radio" name="paid" value="false" /><span>Ещё не пришли</span></label></div></div>
+        <button class="primary" type="submit" id="submitBtn">Сохранить день</button>
+      </form>
+    </section>
+    <section class="card"><div class="section-title"><h2>История</h2><span class="subtle" id="historyHint"></span></div><div id="records"></div><div class="empty" id="empty">Пока нет записей. Добавьте первый рабочий день.</div></section>
+  </main>
+  <script>
+    const KEY='budget-planner-v1'; let records=JSON.parse(localStorage.getItem(KEY)||'[]'); let editId=null; let balanceAdjustment=Number(localStorage.getItem('budget-planner-balance-adjustment')||0);
+    const $=id=>document.getElementById(id); const money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(Number(n)||0); const today=()=>{const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+    function save(){localStorage.setItem(KEY,JSON.stringify(records)); localStorage.setItem('budget-planner-balance-adjustment',String(balanceAdjustment)); render();}
+    function expensesTotal(){return [...document.querySelectorAll('.expense-amount')].reduce((s,e)=>s+(Number(e.value)||0),0)}
+    function addExpense(name='',amount=''){const row=document.createElement('div'); row.className='expense-row'; row.innerHTML=`<input class="expense-name" type="text" placeholder="Название статьи" value="${escapeHtml(name)}"><input class="expense-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0" value="${amount}"><button class="icon-btn" type="button" aria-label="Удалить расход">×</button>`; row.querySelector('button').onclick=()=>{row.remove(); updatePreview()}; row.querySelector('.expense-amount').oninput=updatePreview; $('expenses').append(row)}
+    function updatePreview(){ $('netPreview').textContent=money((Number($('revenue').value)||0)-expensesTotal()) }
+    function resetForm(){editId=null; $('dayForm').reset(); $('date').value=today(); $('expenses').innerHTML=''; addExpense(); $('formTitle').textContent='Записать рабочий день'; $('submitBtn').textContent='Сохранить день'; $('cancelEdit').classList.add('hidden'); document.querySelector('input[name=paid][value=true]').checked=true; updatePreview()}
+    function edit(r){editId=r.id; $('date').value=r.date; $('place').value=r.place; $('revenue').value=r.revenue; $('expenses').innerHTML=''; (r.expenses||[]).forEach(e=>addExpense(e.name,e.amount)); if(!r.expenses?.length)addExpense(); document.querySelector(`input[name=paid][value="${r.paid}"]`).checked=true; $('formTitle').textContent='Изменить рабочий день'; $('submitBtn').textContent='Сохранить изменения'; $('cancelEdit').classList.remove('hidden'); updatePreview(); window.scrollTo({top:0,behavior:'smooth'})}
+    $('dayForm').onsubmit=e=>{e.preventDefault(); const item={id:editId||Date.now(),date:$('date').value,place:$('place').value.trim(),revenue:Number($('revenue').value)||0,expenses:[...document.querySelectorAll('.expense-row')].map(row=>({name:row.querySelector('.expense-name').value.trim(),amount:Number(row.querySelector('.expense-amount').value)||0})).filter(x=>x.name||x.amount),paid:document.querySelector('input[name=paid]:checked').value==='true'}; if(editId)records=records.map(r=>r.id===editId?item:r); else records.push(item); save(); resetForm()};
+    function render(){records.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id); const paid=records.filter(r=>r.paid).reduce((s,r)=>s+net(r),0); $('balance').textContent=money(paid+balanceAdjustment); $('paidTotal').textContent=money(paid); $('recordCount').textContent=records.length; $('historyHint').textContent=records.length?`${records.length} ${records.length===1?'день':'дней'}`:''; $('empty').classList.toggle('hidden',records.length>0); $('records').innerHTML=records.map(r=>{const n=net(r); const ex=(r.expenses||[]).reduce((s,e)=>s+Number(e.amount||0),0); return `<article class="record"><div class="record-top"><div><div class="record-date">${formatDate(r.date)}</div><div class="record-place">${escapeHtml(r.place)}</div></div><div class="income ${r.paid?'':'unpaid'}">${money(n)}</div></div><div class="record-bottom"><span>Выручка ${money(r.revenue)} · расходы ${money(ex)}</span><span class="pill ${r.paid?'':'off'}">${r.paid?'Пришли':'Не пришли'}</span></div><div class="record-bottom" style="margin-top:9px"><span></span><span class="actions"><button class="text-btn" onclick="edit(records.find(x=>x.id===${r.id}))">Изменить</button><button class="text-btn delete" onclick="removeRecord(${r.id})">Удалить</button></span></div></article>`}).join('')}
+    const net=r=>Number(r.revenue||0)-(r.expenses||[]).reduce((s,e)=>s+Number(e.amount||0),0); const formatDate=s=>new Date(s+'T00:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}); const escapeHtml=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+    function removeRecord(id){if(confirm('Удалить эту запись?')){records=records.filter(r=>r.id!==id);save()}}
+    $('editBalanceBtn').onclick=()=>{const paid=records.filter(r=>r.paid).reduce((s,r)=>s+net(r),0); $('balanceInput').value=Math.round(paid+balanceAdjustment); $('balanceEditor').classList.toggle('hidden')}; $('saveBalanceBtn').onclick=()=>{const paid=records.filter(r=>r.paid).reduce((s,r)=>s+net(r),0); balanceAdjustment=(Number($('balanceInput').value)||0)-paid; $('balanceEditor').classList.add('hidden'); save()}; $('addExpense').onclick=()=>addExpense(); $('revenue').oninput=updatePreview; $('cancelEdit').onclick=resetForm; $('newDayBtn').onclick=resetForm; $('todayLabel').textContent='Сегодня · '+formatDate(today()); resetForm(); render();
+  </script>
+</body>
+</html>
